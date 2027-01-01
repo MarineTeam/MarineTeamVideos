@@ -195,7 +195,7 @@ observed convention of avoiding new deps.
 
 | File | Covers |
 | --- | --- |
-| `tests/gate.test.mjs` | Sign/verify round-trip, expiry, token binding, signature AND payload tampering, malformed input never throwing, bundle-vs-video token separation, `grantFingerprint` properties, `normalizeEmail` |
+| `tests/gate.test.mjs` | Sign/verify round-trip, expiry, token binding, signature AND payload tampering, malformed input never throwing, bundle-vs-video token separation, `grantFingerprint` properties, `normalizeEmail`. Since 2027-01-01 also has **wire-format golden vectors**: two grants minted by the pre-2027 encoder, asserted byte-identical to today's `signGrant` output AND still verifying. This pins non-negotiable 1 for the grant format. It was proven to catch drift: swapping in padded base64 makes it fail |
 | `tests/kvBacked.test.mjs` | Single-use marking and per-IP limiting against an in-memory stand-in for the Upstash REST API — spend-once, cross-grant isolation, TTL, raw grant never stored, per-IP cap and bucket isolation, and every fail-open path |
 | `tests/bunny.test.mjs` | Pagination against a stubbed Bunny API: 250 items in 3 requests, 42 in 1, no loop past an exactly-full page, collections, and that an API error throws rather than returning a short list |
 | `tests/settings.test.mjs` | The full watermark resolution order, including that an absent per-video key means inherit, not off |
@@ -269,7 +269,8 @@ to make a point; put the point in a comment and spend the assertion on
 something that runs project code.
 Take a scanner finding as a prompt to re-read your own assertion, not as a
 verdict to accept or dismiss — Episode 11's ReDoS alert was correctly
-dismissed after a benchmark; this one was correctly acted on after a read.
+judged unreachable after a benchmark (and later removed in code with a
+byte-identical encoder, 2027-01-01); this one was correctly acted on after a read.
 
 *Caution one —* One crypto test
 passed for the wrong reason: it "tampered" with a signature by flipping its
@@ -311,7 +312,7 @@ was false as of that commit, the ladder gained L0.5, section 4 became a
 record of what shipped plus a ranked next rung, and the batch was added to
 the golden inventory at L0+L0.5 ONLY.
 
-- Tests present, CI still absent: `npm test` (expect 152+ passing);
+- Tests present, CI still absent: `npm test` (expect 154+ passing);
   `ls .github 2>&1` (expect: No such file).
 - Generic message string: `grep -n "sign-in link to it" pages/api/watch/request-link.js`.
 - 401 boundary: `grep -n "matcher" middleware.js` (expect `/api/((?!watch/|bundle/).*)`).
