@@ -96,3 +96,42 @@ test("normalizeEmail trims and lowercases", () => {
   assert.equal(normalizeEmail("  Foo@BAR.com "), "foo@bar.com");
   assert.equal(normalizeEmail(null), "");
 });
+
+// Wire-format pin. These two grants were minted by the PRE-2027-01-01
+// lib/gate.js (the hand-rolled `.replace()` chain encoder), under this file's
+// GATE_SECRET, before that encoder was swapped for Node's built-in
+// "base64url" (CodeQL alert #7). Both contain "-" and the second also
+// contains "_", the two characters the old chain rewrote, so a swap to
+// padded or standard base64 cannot pass. If this test fails, newly minted
+// magic links and cookies no longer match the ones already in recipients'
+// inboxes and browsers. Read change-control non-negotiable 1 before
+// "fixing" the expected values.
+const GOLDEN = [
+  {
+    input: { token: "0123456789abcdef0123456789abcdef", email: "Viewer@Example.com", expiresAt: 4102444800000 },
+    grant:
+      "eyJ0IjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJlIjoidmlld2VyQGV4YW1wbGUuY29tIiwieCI6NDEwMjQ0NDgwMDAwMH0.0QilwxdvlI-0l3UJd2hHH-JnCSeW0fMUj0sBnmjmFbg",
+  },
+  {
+    input: { token: "ffffffffffffffffffffffffffffffff", email: "  a+b/c?@x.co ", expiresAt: 4102444800000 },
+    grant:
+      "eyJ0IjoiZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiLCJlIjoiYStiL2M_QHguY28iLCJ4Ijo0MTAyNDQ0ODAwMDAwfQ.kgOLoXUd70-WCpywQr3CsMTYe-SshIkNyu9pxcT8PTk",
+  },
+];
+
+test("signGrant output is byte-identical to grants minted by the old encoder", () => {
+  for (const { input, grant } of GOLDEN) {
+    assert.equal(signGrant(input), grant);
+    assert.doesNotMatch(grant, /[+/=]/, "grants are unpadded base64url");
+  }
+});
+
+test("a grant minted by the old encoder still verifies (old cookies and links keep working)", () => {
+  for (const { input, grant } of GOLDEN) {
+    const payload = verifyGrant(grant, { token: input.token });
+    assert.ok(payload, "an already-issued grant must still verify");
+    assert.equal(payload.t, input.token);
+    assert.equal(payload.e, normalizeEmail(input.email));
+    assert.equal(payload.x, input.expiresAt);
+  }
+});

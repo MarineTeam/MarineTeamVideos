@@ -454,13 +454,41 @@ return `genericOk()` unconditionally (logging server-side via
 
 **Evidence.** `lib/shares.js` (`baseUrl`), `pages/api/watch/request-link.js`
 and `pages/api/bundle/request-link.js` (catch blocks), the Node benchmark
-run inline in the session that made this fix (not committed — see the
-`lib/gate.js:25` grep in bunny-sharing-change-control's invariant-grep list
-if you want to re-verify it's still linear after any future edit to
-`b64url`).
+run inline in the session that made this fix (not committed). `b64url` has
+since lost its regex entirely (addendum below). Its format is now pinned by
+the golden-vector cases in `tests/gate.test.mjs`, so any future edit to it
+is checked by `npm test` rather than by a benchmark.
 
-**Status: SETTLED** (fail-loud `SITE_URL`; ReDoS alert is a false positive,
-dismissible). Two lessons:
+**Addendum (2027-01-01): the ReDoS alert was never actually dismissed, and
+the benchmark's stated reason was wrong. It has now been removed in code.**
+Alert #7 was still open on `main` five months later. Re-measuring showed
+that `/=+$/` IS polynomial. On a run of `=` followed by any other character
+it is quadratic: 10K chars take 30 ms, 20K take 121 ms, 40K take 530 ms, and
+80K take 2.4 s. The original benchmark looked linear only because it fed the
+regex real base64 output, where `=` can only be 0–2 trailing pad characters.
+So the VERDICT was right (unreachable in `b64url()`, whose input is always
+`Buffer.toString("base64")` output), but the reasoning ("none of these
+patterns have the ambiguous-quantifier shape") was not. **Do not reuse
+`/=+$/` (or `/x+$/` generally) on untrusted strings on the strength of that
+earlier claim.** Rather than dismiss the alert, `b64url()` now uses Node's
+built-in `Buffer#toString("base64url")`, which produces the same bytes and
+uses no regex. Because the grant format is compatibility-critical, the swap
+was proven three ways:
+- The same four grants were minted before and after the change and compared:
+  byte-identical.
+- The old and new encoders were compared on 102,607 random inputs: all
+  identical.
+- Permanent golden vectors were added to `tests/gate.test.mjs`. They were
+  minted by the OLD encoder, contain both `-` and `_`, and are asserted to
+  (a) equal what `signGrant` now produces and (b) still verify. A deliberate
+  mutation to padded base64 makes (a) fail, so the test really catches drift.
+
+`fromB64url()` (decode) was left untouched on purpose, because it is the
+path that reads links already sent. The remaining regexes in it (`/-/g`,
+`/_/g`) are single-character and linear.
+
+**Status: SETTLED** (fail-loud `SITE_URL`; ReDoS alert resolved in code on
+2027-01-01 with a byte-identical encoder, see the addendum). Two lessons:
 1. A partial fix to a CodeQL finding (Episode 4 addressed XSS but not the
    host-trust gap) can leave the alert's own category — "host header
    poisoning" — still genuinely open under a different mechanism. Read what

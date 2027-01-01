@@ -267,6 +267,33 @@ Nine version tags mark points release notes were cut from this history:
   failure signature.
 
 ### Fixed
+- **CodeQL alert #7 ("polynomial regular expression used on uncontrolled
+  data", `lib/gate.js:25`) resolved in code (2027-01-01).** The grant
+  encoder `b64url()` built base64url by hand with
+  `.toString("base64").replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")`.
+  It now calls Node's built-in `Buffer#toString("base64url")`, which yields
+  identical bytes with no regex. The old `/=+$/` is genuinely quadratic on a
+  long run of `=` followed by another character (80K chars ≈ 2.4 s), but it
+  was never reachable here, because its input was always base64 output,
+  where `=` is only 0–2 trailing pad characters. The fix removes the alert
+  outright instead of relying on a dismissal, which the 2026-07-22
+  investigation recommended but which never happened.
+
+  The grant format is compatibility-critical (every emailed magic link and
+  every `gate_<token>` cookie is a grant), so the swap was proven
+  byte-identical. Four reference grants minted before and after the change
+  matched exactly. The old and new encoders agreed on 102,607 random inputs.
+  Two new golden-vector cases in `tests/gate.test.mjs` use grants minted by
+  the OLD encoder. They assert that `signGrant` still produces exactly those
+  strings and that they still verify. Swapping in padded base64 makes the
+  first case fail, so it really detects drift. Decoding (`fromB64url`) is
+  unchanged.
+
+  Verified: `npm test` 154/154, gate self-test 9/9, `npm run build` clean
+  with no env vars, and every change-control invariant grep still matches.
+  The failure-archaeology skill's Episode 11 gained an addendum correcting
+  its earlier claim that the pattern was not polynomial.
+
 - **Dependency CVE sweep (2026-11-27): 25 open Dependabot alerts closed,
   `npm audit` back to 0 vulnerabilities.** Version bumps only, no app code
   changed:

@@ -677,7 +677,11 @@ Format: `<body>.<sig>` where
 - `body` = base64url of `JSON.stringify({ t, e, x })`
 - `sig` = base64url of `HMAC-SHA256(body, GATE_SECRET)` (raw digest bytes)
 - base64url here = standard base64 with `+`→`-`, `/`→`_`, trailing `=`
-  stripped (`lib/gate.js:24-26`)
+  stripped (RFC 4648 §5, unpadded). Since 2027-01-01 it is implemented as
+  Node's `Buffer#toString("base64url")` in `b64url()` (`lib/gate.js`),
+  replacing a three-regex chain that produced identical bytes. The format is
+  pinned by golden vectors in `tests/gate.test.mjs` that were minted by the
+  old encoder. Decoding (`fromB64url`) is unchanged.
 
 Payload fields:
 
