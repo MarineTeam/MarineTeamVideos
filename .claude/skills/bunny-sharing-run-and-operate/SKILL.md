@@ -608,11 +608,12 @@ must update their exported `ADMIN_PASS`.
   Upstash Redis KV can come from the Vercel Storage/marketplace tab or a
   standalone upstash.com database — both expose the same
   `KV_REST_API_URL`/`KV_REST_API_TOKEN`.
-- **There is no CI/CD in this repo** (no `.github/workflows/`, verified
-  2026-07-18; scanners were tried and removed — see
-  bunny-sharing-failure-archaeology). Deploys are whatever Vercel's git
-  integration does on push: no tests, no gates, no checks run first.
-  Pre-push verification is therefore manual — follow
+- **CI exists since 2027-01-02, but there is no CD gate.**
+  `.github/workflows/ci.yml` runs tests and the build on every PR and push
+  to `main`. Deploys are still whatever Vercel's git integration does on
+  push, and Vercel does not wait for that check unless the Vercel project
+  is configured to. A red CI run does not stop a deploy by itself. Pre-push
+  verification is therefore still manual: follow
   bunny-sharing-change-control before pushing anything.
 - **Local prod-mode test** before pushing:
 
@@ -664,5 +665,5 @@ before trusting, in one line each:
 | Bundle record shape + cleanup sweep | `grep -n "createBundleRecord\|getBundleMembers" lib/bundles.js`; `grep -n "bunnybundle" pages/api/cleanup.js` |
 | Revoke = flag flip; cleanup = delete revoked/expired | `cat pages/api/revoke.js pages/api/cleanup.js` |
 | No cron configured | `ls vercel.json` (should error: No such file) |
-| No CI | `ls .github/workflows` (should not exist) |
+| CI workflow (tests + build, no deploy) | `cat .github/workflows/ci.yml` |
 | README cron wording | `grep -n cleanup README.md` |

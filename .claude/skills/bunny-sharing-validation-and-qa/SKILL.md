@@ -18,10 +18,17 @@ description: >
 # bunny-sharing validation and QA
 
 There IS an automated test suite as of 2026-09-13 (`5eb7245`): `npm test`
-runs 50 `node --test` cases. There is still **no linter and no CI** — two
-security-scanner workflows were tried and deleted (see
-bunny-sharing-failure-archaeology), and nothing runs the suite automatically
-on push, so running it is your job before every push.
+runs `node --test` (166 cases as of 2027-01-02). Since 2027-01-02, **CI**
+(`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run build`
+on Node 22 and 24 for every PR and every push to `main`. Its limits:
+- It does not run on a branch push with no PR, so running the suite is still
+  your job before every push.
+- It does not gate Vercel deploys.
+- There is still **no linter**.
+
+Two vendor scanner workflows were tried and deleted in 2026 (see
+bunny-sharing-failure-archaeology Episode 5). CI is a different thing: it
+needs no accounts or secrets.
 
 The suite is **unit-level only**. It covers pure functions and helpers; it
 does not touch a single API route, React component, or real service. So the
@@ -34,7 +41,7 @@ cheap rung underneath it. "It looks right" is still never evidence, and
 | Level | Evidence | Command / procedure | Proves |
 | --- | --- | --- | --- |
 | L0 | Production build passes | `npm run build` | Code compiles; routes register. Necessary, never sufficient. |
-| L0.5 | Unit suite passes | `npm test` | The pure helpers behave: gate crypto, single-use marking, per-IP counting, Bunny pagination, watermark resolution, email parsing, share filtering/paging, analytics rollup, CSV escaping. |
+| L0.5 | Unit suite passes | `npm test` | The pure helpers behave: gate crypto, single-use marking, per-IP counting, Bunny pagination, watermark resolution, email parsing, share filtering/paging, analytics rollup, CSV escaping. Also the invariant tripwires (`tests/invariants.test.mjs`, added 2027-01-02): load-bearing lines such as the matcher, the uniform responses and the escaping calls are still present. Text presence, not behavior. |
 | L1.5 | Route suite passes | `npm test` (the `tests/routes.*.test.mjs` files) | The API ROUTES behave against in-memory doubles for KV and Resend: uniform-response identity, per-IP enforcement actually stopping sends, access-request constraints, first-play notification firing exactly once, note/cap persistence and escaping, listing filters and paging, CSV export. Still no real service, and nothing inside a JSX page. |
 | L1 | Gate self-test 9/9 | `node .claude/skills/bunny-sharing-diagnostics/scripts/gate-selftest.mjs` | lib/gate.js crypto contract holds. No network needed. |
 | L2 | Targeted live probe | kv-inspect / bunny-probe / email-probe (bunny-sharing-diagnostics) with real creds | The specific integration (KV, Bunny, email) works against real services |

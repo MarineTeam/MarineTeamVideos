@@ -1,7 +1,9 @@
 # Design: CI that runs the tests and build on every change
 
-Status: **proposed 2027-01-02, not built.** Roadmap item (g), the "still no
-CI" half. Change class (a) under bunny-sharing-change-control: nothing the
+Status: **built 2027-01-02** (`.github/workflows/ci.yml`,
+`tests/invariants.test.mjs`). The design was written first and is kept as
+written, apart from the differences recorded in section 9. Roadmap item (g),
+the "still no CI" half. Change class (a) under bunny-sharing-change-control: nothing the
 app does at runtime changes. The invariant tripwires in section 4.3 live
 under `tests/`, which is also class (a).
 
@@ -48,6 +50,9 @@ So a whole CI run should take about a minute, mostly runner startup.
 ## 4. Design
 
 ### 4.1 The workflow: `.github/workflows/ci.yml`
+
+This is the workflow as designed. The file that shipped differs in three
+small ways, listed in section 9; the file itself is the source of truth.
 
 ```yaml
 name: CI
@@ -222,3 +227,53 @@ next session:
   read, CI goes red. That is the point: today that breakage would first
   show up as a failed Vercel deploy.
 - **Cost.** About one runner-minute per PR update.
+
+## 9. Outcome (2027-01-02)
+
+Built as designed, with three differences:
+
+1. **Two Node versions, not one.** The Vercel project's Node version is
+   still unknown, so the job runs on Node 22 and 24 (`fail-fast: false`).
+   Both were verified locally first: a fresh clone with no env vars passed
+   166/166 tests and built cleanly on Node 22.24.0 and on Node 24.24.0.
+   Once the Vercel version is confirmed, keep only that one. Node 22
+   reaches end of life in April 2027.
+2. **Actions on major tags (`@v5`), not commit SHAs.** The session that
+   built this could not read the `actions/*` repositories to look the
+   SHAs up. Pin them when someone can. If `@v5` were wrong, the very first
+   run fails at "Set up job" with a clear "unable to resolve action"
+   error, not silently.
+3. **Cancellation only on PRs.** `cancel-in-progress` is true for pull
+   requests only, so every commit on `main` is verified to the end.
+
+Check names for branch protection: `verify (node 22)` and
+`verify (node 24)`.
+
+Evidence:
+
+- `actionlint` 1.7.12: no findings.
+- **Prediction 2, verified locally by mutation.** In a scratch copy, each
+  of these broke exactly the tripwire meant for it, and the failure named
+  the invariant:
+  - widening the matcher
+  - reading `req.headers.host` in code
+  - making revoke delete
+  - adding a new `res.status(404)` to a public endpoint
+  - short-circuiting the admin compare
+  - giving `GATE_SECRET` a default
+  - a sender with no escaping
+  - a sender with no link validation
+  - a `share:` key
+  - a KEYS scan in `lib/shares.js`
+  - a second `gate_${token}`
+
+  Two controls passed, as they should: a comment-only mention of
+  `req.headers.host`, and (the known limit) a sender that escapes its
+  other values but not one.
+- **Node 24 output format:** its test runner prints the "spec" format even
+  when not on a terminal, so anything that greps `npm test` output for
+  `# pass` breaks on 24. CI relies only on the exit code, so it doesn't
+  care.
+
+Not yet observed: predictions 1 and 3. Both need the workflow on GitHub:
+a PR for the first, the next Dependabot PR for the third.

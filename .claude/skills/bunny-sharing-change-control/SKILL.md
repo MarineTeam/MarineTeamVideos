@@ -17,14 +17,22 @@ description: >
 # Change control for bunny-sharing
 
 This repo issues live, emailed `/watch/<token>` links to outside recipients. There
-is a test suite as of 2026-09-13 (`npm test`, 83 cases — unit plus
-route-level) but still NO CI
-(two scanner workflows were added and deleted in the past — do not assume CI
-exists), and the suite covers helpers and API routes against in-memory
-doubles, but nothing inside a JSX page (the gate exchange included) and no
-real service. Nothing runs it for you. Verification is therefore still
-substantially manual, and this protocol IS the safety net. Follow it before
-every push.
+is a test suite (`npm test`, 166 cases as of 2027-01-02: unit, route-level,
+and invariant tripwires). Since 2027-01-02 there is also CI
+(`.github/workflows/ci.yml`, design in `docs/design/ci.md`): it runs
+`npm ci`, `npm test` and `npm run build` on Node 22 and 24 for every pull
+request and every push to `main`. Know its limits before leaning on it:
+- It does NOT gate deploys. Vercel deploys on push independently of CI,
+  unless the Vercel project is set to wait for checks.
+- It does not run on branch pushes that have no PR, so a Claude session
+  branch is unchecked until a PR exists.
+- It runs only what the suite covers: helpers and API routes against
+  in-memory doubles, nothing inside a JSX page, and no real service.
+- It is not the same thing as the two vendor scanner workflows that were
+  added and deleted in 2026 (failure-archaeology Episode 5).
+
+Verification is therefore still substantially manual, and this protocol IS
+the safety net. Follow it before every push.
 
 **Prime directive (maintainer-stated): NEVER BREAK LIVE LINKS.** Every token ever
 emailed must keep resolving; every `bunnyshare:*` record already in Redis must keep
@@ -172,8 +180,9 @@ failure to register would silently drop the entire admin auth boundary.)
 ```bash
 npm test
 ```
-83+ cases, no env vars, no network. Required for every class except (a)
-docs-only. If your diff touched a pure helper — `lib/gate.js`,
+166+ cases, no env vars, no network. CI runs the same command on every PR,
+but run it yourself before pushing anyway (CI does not run on a branch
+without a PR). Required for every class except (a) docs-only. If your diff touched a pure helper — `lib/gate.js`,
 `lib/shares.js`, `lib/settings.js`, `lib/bunny.js`, `lib/shareQuery.js`,
 `lib/csv.js`, `lib/safeCompare.js`, `lib/singleUse.js`, `lib/rateLimit.js` —
 ADD a case rather than only re-running the existing ones. Passing this is
@@ -189,6 +198,32 @@ Do not hand-roll a variant here; keep one canonical script.
 
 **Step 3 — invariant greps.** Each command's output must match the stated
 expectation; a mismatch means an invariant moved and the diff needs re-review.
+
+**Automated since 2027-01-02:** the mechanical subset of these greps runs
+as `tests/invariants.test.mjs`, so `npm test` (and CI) already covers it:
+- the matcher string, invariant 3's Host-header check, and no bare `share:`
+  keys;
+- `kvDel` and `kvKeys` call sites;
+- invariant 4's `genericOk` counts, plus no new `res.status()` in the three
+  public endpoints;
+- the constant-time compare and its unset-env guard;
+- the single `gate_${token}` definition;
+- every sender calling `escapeHtml` and `deliver()` (and `isValidUrl` when
+  it takes a link);
+- `GATE_SECRET` having no fallback.
+
+Each was checked by deliberately breaking the code in a scratch copy and
+confirming the test fails. Run the greps below by hand only for what the
+test cannot judge: "used for EVERY value in the template", "inside the
+`if (query.grant)` branch only", and anything new.
+
+Read the raw greps below with care: taken literally, three of them already
+misfire on comments that quote old code.
+- The `req.headers.host` check matches a comment in `lib/shares.js`.
+- The bare-`u === user` check matches a comment in `middleware.js`.
+- The `share:` check prints two comments.
+
+The test skips full-line comments for exactly this reason.
 
 ```bash
 # Matcher still has the negative lookahead keeping /api/watch/* and

@@ -147,6 +147,16 @@ Nine version tags mark points release notes were cut from this history:
   only when a run produced a signature ending in `A`, which is why it
   passed alone and failed in the full suite. Now tampers at the byte level
   and asserts the bytes actually changed, plus a new wrong-length case.
+- **CI** (`.github/workflows/ci.yml`, 2027-01-02). Every pull request and
+  every push to `main` runs `npm ci`, `npm test` and `npm run build` on
+  Node 22 and 24. It needs no secrets, uses a read-only token and never
+  deploys. Until now nothing ran the suite unless someone remembered to,
+  including on Dependabot PRs. Design and reasoning: `docs/design/ci.md`.
+- **Invariant tripwires** (`tests/invariants.test.mjs`, 12 cases). The
+  mechanical half of the change-control grep checklist, now run by
+  `npm test` and CI. Each was proven by deliberately breaking the code it
+  guards in a scratch copy. Building them showed that three of the manual
+  greps already misfired on comments that quote old code.
 
 ### Changed
 - **The watch page's access decision moved out of JSX into

@@ -196,7 +196,7 @@ Do not "simplify" them away or bypass them for a new sender.
 
 ---
 
-## Episode 5 — External scanners: tried and removed. There is NO CI.
+## Episode 5 — External scanners: tried and removed. (CI of a different kind was added 2027-01-02.)
 
 **Symptom/Trigger.** Attempt (2026-07-10) to bolt on third-party security
 scanning via GitHub Actions.
@@ -219,9 +219,13 @@ available.
 not exist at all.
 
 **Status: TRIED-AND-REMOVED.** Consequences for you:
-- **There is NO CI in this repo today** (no workflows, no tests, no linter).
-  Never claim "CI will catch it" or "tests pass" — verification is manual
-  (see `bunny-sharing-validation-and-qa`).
+- **Superseded 2027-01-02:** this bullet used to say there is no CI. There
+  is now `.github/workflows/ci.yml`, which runs the project's own `npm ci`,
+  `npm test` and `npm run build` on every PR and push to `main`. It needs
+  no vendor account or secret, which is exactly why it is not a repeat of
+  this episode. Still never claim "CI will catch it" for anything the suite
+  doesn't cover (JSX pages, live services), and remember CI doesn't gate
+  Vercel deploys. Design: `docs/design/ci.md`.
 - Re-adding third-party scanners is not forbidden, but it is a CANDIDATE that
   requires actual vendor credentials and should go through change-control —
   don't re-add stock templates that can't run.
@@ -393,7 +397,7 @@ each is owned by a sibling skill.
 | ~~KV `KEYS` is O(N)~~ | Fixed 2026-07-22 — index sets + SMEMBERS replace every hot-path KEYS scan; see roadmap item (a). | SETTLED | bunny-sharing-roadmap |
 | Plaintext Basic Auth compare | PARTLY closed 2026-09-13 (`5eb7245`): the compare is now constant-time (`lib/safeCompare.js`, WebCrypto double-HMAC — Edge has no `node:crypto` `timingSafeEqual`). Still a SINGLE SHARED credential with no lockout and no named users. | PARTLY SETTLED — shared-credential half still OPEN | bunny-sharing-roadmap (d) |
 | ~~Bunny list ceiling~~ | Was never in this register but was live in the code: `itemsPerPage=100` with no `page` param meant video #101+ was invisible and unshareable. Fixed 2026-09-13 (`5eb7245`). | SETTLED | bunny-sharing-roadmap (e) |
-| No automated tests | Was true until 2026-09-13 (`5eb7245`), which added a 50-case `node --test` suite. Still no linter and no CI, and the suite is unit-level only — no route-level or live coverage. | PARTLY SETTLED | bunny-sharing-validation-and-qa |
+| No automated tests | Was true until 2026-09-13 (`5eb7245`), which added a `node --test` suite (50 cases, then 83 with route-level tests the same day). CI added 2027-01-02 runs it, plus the build and invariant tripwires, on every PR (166 cases). Still no linter and no live coverage. | MOSTLY SETTLED | bunny-sharing-validation-and-qa |
 | Record stored before email sent | share/share-bulk write the KV record, then email; a send failure leaves a live record with no delivered link. | OPEN | bunny-sharing-roadmap |
 
 ---

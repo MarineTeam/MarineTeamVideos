@@ -55,8 +55,14 @@ See [FEATURES.md](./FEATURES.md) for the full feature list and [CHANGELOG.md](./
 npm test
 ```
 
-Runs the `node --test` suite in `tests/` — 83 cases, no env vars, no
+Runs the `node --test` suite in `tests/` — 166 cases, no env vars, no
 network, no KV or mail provider needed.
+
+**CI** (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and
+`npm run build` on Node 22 and 24 for every pull request and every push to
+`main`. It needs no secrets. It does not deploy, and it does not stop Vercel
+from deploying: Vercel deploys on push unless the project is set to wait for
+checks.
 
 **Unit tests** cover the gate's signing and verification properties
 (round-trip, expiry, token binding, byte-level tamper rejection, malformed
@@ -76,6 +82,13 @@ behave.
 The suite loads the app's real modules through a small test-only resolver
 hook (`tests/register.mjs`), because the source uses extensionless imports
 that Next resolves and plain Node does not.
+
+**Invariant tripwires** (`tests/invariants.test.mjs`) check that the
+security-critical lines are still there: the admin/public route split, no
+Host-header fallback in emailed links, identical responses from the public
+sign-in endpoints, the constant-time admin compare, escaping in every
+email, and a few more. They check text, not behavior, so a deliberate change
+to one of those rules has to edit the test too, where a reviewer sees it.
 
 **Access-decision tests** cover both entrances to the gate — the watch page
 and the bundle listing page — including every refusal reason, the exact

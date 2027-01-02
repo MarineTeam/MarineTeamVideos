@@ -409,9 +409,13 @@ change, not a code change.
   in them is still valid. Active shares are never touched.
 - **Tests** — `npm test` runs a `node --test` suite covering the gate crypto,
   single-use grants, per-IP limiting, Bunny pagination, watermark resolution,
-  email parsing, share filtering/paging, and CSV escaping. No env vars or
-  network needed. They're unit tests: the live email and playback paths are
-  still covered only by the manual procedures in the project skills.
+  email parsing, share filtering/paging, and CSV escaping, plus the API routes
+  against in-memory stand-ins and tripwires for the security invariants. No
+  env vars or network needed. The live email and playback paths are still
+  covered only by the manual procedures in the project skills.
+- **CI** — every pull request and every push to `main` runs the install,
+  the tests and the production build on GitHub Actions, on Node 22 and 24.
+  It needs no secrets and never deploys.
 - **`.claude/skills/`** — this repo ships a project-specific skill library
   documenting its architecture, security invariants, operating runbook,
   debugging playbook, and roadmap, intended to let an AI coding session (or

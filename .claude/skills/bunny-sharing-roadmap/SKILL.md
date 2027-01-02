@@ -333,16 +333,38 @@ repo / "you have a result when…". All are CANDIDATES — none is scheduled wor
   That means the grant→cookie exchange, `maxViews` enforcement at render,
   geo enforcement, and every React component (the Analytics near-miss in
   failure-archaeology Episode 12 still would not be caught). See item (r),
-  which is the fix. Also still no linter and no CI, so nothing runs any of
-  this automatically on push.
-- **CI design written 2027-01-02, NOT built:** `docs/design/ci.md`. One
-  GitHub Actions job (`npm ci`, `npm test`, `npm run build`) on PRs and
-  pushes to main, no secrets, read-only token. This is deliberately unlike
-  the Episode 5 scanners, which died for want of vendor credentials. It
-  also turns the mechanical change-control greps into
-  `tests/invariants.test.mjs`. Writing it found that three of those greps
-  already misfire on comments (see its section 4.3). Measured in a fresh
-  clone: install ~7 s, 154 tests ~1 s, build ~3 s, all with no env vars.
+  which is the fix. Also still no linter. (Until 2027-01-02 there was no CI
+  either, so nothing ran any of this automatically; see the next bullet.)
+- **CI ADOPTED 2027-01-02** (design: `docs/design/ci.md`, written first).
+  - **What:** `.github/workflows/ci.yml` runs `npm ci`, `npm test` and
+    `npm run build` on Node 22 and 24, for every PR, every push to `main`,
+    and manual runs.
+  - **How it runs:** no secrets, read-only token. This is deliberately
+    unlike the Episode 5 scanners, which died for want of vendor
+    credentials.
+  - **Invariant tripwires:** `tests/invariants.test.mjs` (12 cases) now
+    runs the mechanical change-control greps. Each was proven by a mutation
+    check in a scratch copy: widen the matcher, read the Host header, make
+    revoke delete, add a new response to a public endpoint, short-circuit
+    the compare, default `GATE_SECRET`, drop escaping or link validation
+    from a sender, reintroduce `share:` keys or a KEYS scan, or duplicate
+    the gate cookie. Every one fails with a message naming the invariant.
+    A comment-only mention of `req.headers.host` correctly passes.
+  - **Known limit:** a sender that escapes some values but not another is
+    not caught.
+  - **Found while building:** three of change-control's manual greps
+    already misfired on comments (recorded in change-control step 3).
+  - **Verified locally:** a fresh clone with no env vars passes on Node
+    22.24 and 24.24 (166/166 tests, clean build); `actionlint` 1.7.12
+    reports no findings.
+  - **Not yet observed:** the workflow running on GitHub (it needs a PR),
+    and prediction 3 (the next Dependabot PR gets the check).
+  - **Deviation from the design:** the actions are on major tags
+    (`@v5`), not commit SHAs. The session that built this could not read
+    the actions repositories to look the SHAs up. Pin them when someone
+    can.
+  - **Still open:** a linter, and making CI a required check (a GitHub
+    setting only the maintainer can change).
 
 ### (h) Bulk "bundle" landing page — ADOPTED 2026-07-20
 - **Was:** a bulk recipient got N links in one email with no single page
@@ -1052,7 +1074,7 @@ Written 2026-07-18 against branch claude/bulk-share-separate-links-auth-cblrle.
   regressed)
 - (e) still adopted: `grep -n "page=\${page}" lib/bunny.js` (two hits: videos
   and collections) — `itemsPerPage=100` alone with no `page` is the bug
-- (g) still adopted: `npm test` (expect 83+ passing); `ls tests/*.test.mjs tests/routes.*.test.mjs`
+- (g) still adopted: `npm test` (expect 166+ passing); `ls tests/*.test.mjs tests/routes.*.test.mjs`; `cat .github/workflows/ci.yml` (CI present, no secrets referenced)
 - (r) watch half still adopted: `grep -c "decideWatchAccess" "pages/watch/[token].js" lib/watchAccess.js`
   (expect 1 and 1); the page must contain no access `if` of its own
 - (r) bundle half still adopted: `grep -c "decideBundleAccess" "pages/bundle/[bundleId].js" lib/bundleAccess.js`
