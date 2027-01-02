@@ -202,6 +202,15 @@ repo / "you have a result when…". All are CANDIDATES — none is scheduled wor
 - **Still open (the larger half):** a single shared credential, no lockout,
   no named users, no per-admin audit. Named users remain a scope change
   needing its own design pass — do not bolt them onto this file.
+- **Design pass written 2027-01-02, NOT built:** `docs/design/admin-accounts.md`.
+  Emailed one-time sign-in links for admins listed in an `ADMIN_EMAILS` env
+  var (never KV), a separate `ADMIN_SESSION_SECRET`, a 12h signed session
+  cookie verified with WebCrypto on the Edge, password kept as a backup way
+  in, a per-admin activity log, per-IP password lockout, and a cross-site
+  check on state-changing admin requests. Six phases; the first is a pure
+  refactor of the middleware decision into `lib/adminAuth.js` with tests.
+  Read its section 11 questions before building. They were put to the
+  maintainer, not settled.
 
 ### (e) Bunny list pagination (lib/bunny.js) — ADOPTED 2026-09-13 (`5eb7245`)
 - **Was:** `itemsPerPage=100` with no `page` param, in BOTH `listVideos()`
@@ -326,6 +335,14 @@ repo / "you have a result when…". All are CANDIDATES — none is scheduled wor
   failure-archaeology Episode 12 still would not be caught). See item (r),
   which is the fix. Also still no linter and no CI, so nothing runs any of
   this automatically on push.
+- **CI design written 2027-01-02, NOT built:** `docs/design/ci.md`. One
+  GitHub Actions job (`npm ci`, `npm test`, `npm run build`) on PRs and
+  pushes to main, no secrets, read-only token. This is deliberately unlike
+  the Episode 5 scanners, which died for want of vendor credentials. It
+  also turns the mechanical change-control greps into
+  `tests/invariants.test.mjs`. Writing it found that three of those greps
+  already misfire on comments (see its section 4.3). Measured in a fresh
+  clone: install ~7 s, 154 tests ~1 s, build ~3 s, all with no env vars.
 
 ### (h) Bulk "bundle" landing page — ADOPTED 2026-07-20
 - **Was:** a bulk recipient got N links in one email with no single page
